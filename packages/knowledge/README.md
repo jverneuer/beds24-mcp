@@ -13,7 +13,7 @@ Published independently to npm. See the [root README](../../README.md) for the w
 ## Install
 
 ```bash
-npm install beds24-knowledge
+npm install @jverneuer/beds24-knowledge
 ```
 
 Requires Node ≥ 24 (uses global `fetch` for the optional Ollama embed path; the default local path uses `@huggingface/transformers`).
@@ -123,7 +123,7 @@ const [vec] = await embed(["hello world"]);
 // vec: number[384] — mean-pooled, unit-normalized (so cosine distance == cosine similarity)
 ```
 
-Default: `Xenova/all-MiniLM-L6-v2` (384-dim, local, no network after first load). The embedding provider is being made pluggable (see `EMBEDDER-PLAN.md` in the repo root) — the `embed(texts): Promise<number[][]>` signature is the stable boundary.
+Default: `Xenova/all-MiniLM-L6-v2` (384-dim, local, no network after first load). The embedding provider is pluggable (see `EMBEDDER-PLAN.md` in the repo root): select it with `BEDS24_EMBEDDER=local|ollama-bge-small|ollama-bge-m3`, or pass `{ provider }` to `createEmbedder()`. `ollama-bge-small` is a 384-dim drop-in; `ollama-bge-m3` is 1024-dim and forces a one-time re-index. The `embed(texts): Promise<number[][]>` signature is the stable boundary.
 
 Override the knowledge root with `BEDS24_KNOWLEDGE_DIR`; the default is the bundled `knowledge/` dir next to the package.
 
@@ -148,7 +148,8 @@ import {
 import type { ChunkRow } from "@jverneuer/beds24-knowledge";
 
 // embedding
-import { embed } from "@jverneuer/beds24-knowledge";
+import { embed, LocalEmbedder, OllamaEmbedder, createEmbedder } from "@jverneuer/beds24-knowledge";
+import type { Embedder, EmbedderOpts } from "@jverneuer/beds24-knowledge";
 
 // markdown
 import { chunkMarkdown } from "@jverneuer/beds24-knowledge";

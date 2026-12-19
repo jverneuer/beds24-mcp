@@ -13,7 +13,7 @@ Published independently to npm. See the [root README](../../README.md) for the w
 ## Install
 
 ```bash
-npm install beds24-sdk-client
+npm install @jverneuer/beds24-sdk-client
 ```
 
 Requires Node ≥ 24 (uses global `fetch`). The package ships its own copy of `apiV2.yaml`.
@@ -89,12 +89,12 @@ Each class wraps `client.request(...)` with a typed method per endpoint, and enc
 The full request/response types are exported from `packages/sdk/src/ops/index.ts`. Inspect any endpoint programmatically:
 
 ```ts
-import { getSchema, flattenObject, listEndpoints } from "beds24-sdk-client-schema";
+import { getSchema, flattenObject, listEndpoints } from "@jverneuer/beds24-sdk-client";
 console.log(listEndpoints());                                  // ["GET /bookings", "POST /bookings", ...]
 const fields = flattenObject(getSchema("POST /bookings", "request"));
 ```
 
-(For the schema helpers, import from `"beds24-sdk-client/schema"` or `"beds24-sdk-client/validate"`.)
+(For the schema helpers, import from `"@jverneuer/beds24-sdk-client/schema"` or `"@jverneuer/beds24-sdk-client/validate"`.)
 
 ---
 
@@ -138,7 +138,7 @@ import { getSchema, listEndpoints, resolveSchema, flattenObject } from "@jverneu
 import type { Field, EndpointSchema } from "@jverneuer/beds24-sdk-client";
 ```
 
-Subpath exports: `"beds24-sdk-client/client"`, `"/ops"`, `"/validate"`, `"/schema"`, `"/types"`.
+Subpath exports: `"@jverneuer/beds24-sdk-client/client"`, `"/ops"`, `"/validate"`, `"/schema"`, `"/types"`.
 
 ---
 

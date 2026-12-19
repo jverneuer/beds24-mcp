@@ -55,9 +55,13 @@ import type { Field } from "@jverneuer/beds24-sdk-client";
 import type { Beds24Response, BookingCreate, CalendarWrite, FixedPriceWrite, MessageWrite, ChannelSettings, WebhookPayload, InvoiceQuery, AirbnbAction, StripeAction } from "@jverneuer/beds24-sdk-client";
 
 /**
- * Knowledge corpus root. The package does not currently export its path helper,
- * so derive it from the exported DB_PATH (`<root>/.beds24/index.db`) and allow an
- * override. The `.beds24` dir is the grandparent of the corpus `knowledge/` dir.
+ * Knowledge corpus root.
+ *
+ * The knowledge package exports `defaultKnowledgeDir()`, but that resolves the
+ * corpus relative to the knowledge package root; here we derive it from the
+ * exported `DB_PATH` (`<root>/.beds24/index.db`, which honors `BEDS24_DB_PATH`)
+ * so the corpus and the index stay co-located, with a `BEDS24_KNOWLEDGE_DIR`
+ * override. The `.beds24` dir's parent is the corpus root.
  */
 const KNOWLEDGE_DIR = process.env.BEDS24_KNOWLEDGE_DIR ?? join(dirname(dirname(DB_PATH)), "knowledge");
 

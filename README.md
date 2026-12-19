@@ -4,9 +4,9 @@ Three independent npm packages for the Beds24 API, plus an MCP server that compo
 
 | Package | npm name | What it does |
 |---|---|---|
-| **SDK** | `beds24-sdk-client` | Typed V2 HTTP client + OpenAPI schema validation + typed domain ops (bookings, pricing, availability, channels, webhooks, inventory, accounts, properties, …). |
-| **Knowledge** | `beds24-knowledge` | Markdown knowledge corpus, vector+FTS indexing, local embedding, hybrid (RRF) search. |
-| **Server** | `beds24-mcp-server` | MCP server + CLI that wires the two packages into tools, prompts, and resources for an LLM. |
+| **SDK** | `@jverneuer/beds24-sdk-client` | Typed V2 HTTP client + OpenAPI schema validation + typed domain ops (bookings, pricing, availability, channels, webhooks, inventory, accounts, properties, …). |
+| **Knowledge** | `@jverneuer/beds24-knowledge` | Markdown knowledge corpus, vector+FTS indexing, local embedding, hybrid (RRF) search. |
+| **Server** | `@jverneuer/beds24-mcp-server` | MCP server + CLI that wires the two packages into tools, prompts, and resources for an LLM. |
 
 All three packages are published **independently** to npm (Changesets, `access: public`). The root of this repo is a Bun workspace and is **not** itself published.
 
@@ -53,7 +53,7 @@ Operational tools build a per-request `Beds24Client` from the caller's `auth` bl
 ### 1. MCP route (end-user, AI harness)
 
 ```bash
-npm install -g beds24-mcp-server   # publishes the beds24-mcp-server command
+npm install -g @jverneuer/beds24-mcp-server   # publishes the beds24-mcp-server command
 beds24-mcp-server setup            # detects Claude Code / Cursor / Windsurf / VS Code, writes their MCP config
 ```
 
@@ -123,6 +123,7 @@ Provide **one** of `refreshToken` (preferred), `inviteCode`, or `token`. `baseUr
 | `beds24_booking_cancel` | Cancel by id (cancellations, never deletes). |
 | `beds24_booking_message_list` | GET /bookings/messages. |
 | `beds24_booking_message_send` | POST /bookings/messages (OTA only). |
+| `beds24_invoice_list` | GET /bookings/invoices (Alpha). |
 
 ### Pricing
 
@@ -146,12 +147,14 @@ Provide **one** of `refreshToken` (preferred), `inviteCode`, or `token`. `baseUr
 | `beds24_property_list` | GET /properties (expand rooms, pictures, offers, …). |
 | `beds24_account_list` | GET /accounts. |
 
-### Channels & webhooks
+### Channels, webhooks, payments
 
 | Tool | Summary |
 |---|---|
 | `beds24_channel_settings_get` | GET /channels/settings. |
 | `beds24_channel_settings_configure` | POST /channels/settings. |
+| `beds24_channel_airbnb_push` | POST /channels/airbnb (Alpha) — import/connect/disconnect actions. |
+| `beds24_stripe_setup` | POST /channels/stripe (Alpha) — checkout / charge / refund / payment methods. |
 | `beds24_webhook_register` | POST the webhook payload shape your URL receives. |
 
 ### Prompts
@@ -175,11 +178,14 @@ Provide **one** of `refreshToken` (preferred), `inviteCode`, or `token`. `baseUr
 
 ```bash
 bun install      # install workspace deps
+bun run build    # compile the workspace packages to dist/ (REQUIRED — see note)
 bun run index    # build the vector index from knowledge/*.md (one-time, ~30s)
 bun run setup    # same harness auto-config as the global command
 bun test         # run the full test suite
 bun run typecheck
 ```
+
+> `bun run build` is mandatory before `index`/`setup`/`test`/`typecheck`: the workspace packages resolve each other through their `dist/` output (`main`/`exports` point at `dist/`), so without a build the imports fail (`Cannot find module '@jverneuer/beds24-knowledge'`). CI runs `build` before `typecheck`/`test` for the same reason.
 
 The server auto-indexes on startup if `.beds24/index.db` is missing, so `bun run index` is optional. `bun run reindex` forces a rebuild.
 
@@ -213,7 +219,7 @@ The server auto-indexes on startup if `.beds24/index.db` is missing, so `bun run
 │   └── server/                    # beds24-mcp-server
 │       ├── src/
 │       │   ├── server.ts          # MCP tools / prompts / resources registration
-│       │   ├── beds24.ts          # composition root (Beds24 facade over sdk + knowledge)
+│       │   ├── index.ts           # package barrel (startServer, runSetup)
 │       │   ├── cli.ts             # index | status | serve | setup
 │       │   ├── setup.ts           # harness auto-config (Claude / Cursor / Windsurf / VS Code)
 │       │   └── integration*.ts
@@ -245,7 +251,7 @@ That writes a `.changeset/*.md` like:
 
 ```md
 ---
-"beds24-sdk-client": minor
+"@jverneuer/beds24-sdk-client": minor
 ---
 
 Add InvoicingOps and InventoryOps
@@ -253,7 +259,7 @@ Add InvoicingOps and InventoryOps
 
 The `release` GitHub Actions workflow opens (or updates) a **Version Packages** PR that consumes pending changesets, bumps the affected packages, and writes changelog entries. When that PR lands on `main` (no pending changesets left), the same action runs `changeset publish`, which publishes **only** the packages whose version advanced. The server's `workspace:*` deps on its siblings are rewritten to concrete versions at publish time; `updateInternalDependencies: "patch"` in `.changeset/config.json` makes a dep bump flow a patch to dependents.
 
-Required secret: `NPM_TOKEN` (Automation type). See `.changeset/README.md` for details.
+npm authentication uses **trusted publishing (OIDC)** — no `NPM_TOKEN` secret is required. Configure a trusted publisher on npmjs.com for each package (Organization `jverneuer`, Repo `beds24-mcp`, Workflow `release.yml`, Environment `release`); the workflow grants `id-token: write`. See `.changeset/README.md` for details.
 
 ---
 

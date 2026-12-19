@@ -10,7 +10,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 
@@ -80,10 +80,18 @@ function walkMarkdown(dir: string): string[] {
 	return out;
 }
 
-/** Read a file and guard against accidental binary / unreadable input. */
+/**
+ * Read a file's text.
+ *
+ * Uses the statically imported `readFileSync`, NOT a runtime `require`: this
+ * package ships ESM, and Node ESM has no `require` global. A `require()` here
+ * threw `ReferenceError: require is not defined` under Node, breaking
+ * `buildIndex` (and therefore the published `beds24-mcp-server index` command)
+ * for Node consumers. Bun defines `require` in ESM, which is why the Bun test
+ * suite never caught it.
+ */
 function readText(path: string): string {
-	const fs = require("node:fs") as typeof import("node:fs");
-	return fs.readFileSync(path, "utf8");
+	return readFileSync(path, "utf8");
 }
 
 /**

@@ -24,7 +24,7 @@
  */
 
 import Database from "libsql";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { load } from "sqlite-vec";
 
@@ -263,12 +263,18 @@ export function getDb(): DbInstance {
 	return dbInstance;
 }
 
-/** True if the on-disk index database file already exists. */
+/**
+ * True if the on-disk index database file already exists.
+ *
+ * Uses the statically imported `existsSync`, NOT a runtime `require`: this
+ * package ships ESM, and Node ESM has no `require` global. A `require()` here
+ * threw `ReferenceError` under Node and the `catch` swallowed it, so
+ * `dbExists()` always reported false for Node consumers of the published
+ * package (Bun defines `require` in ESM, which is why the Bun test suite never
+ * caught it).
+ */
 export function dbExists(): boolean {
-	try {
-		const fs = require("node:fs") as typeof import("node:fs");
-		return fs.existsSync(DB_PATH);
-	} catch { return false; }
+	return existsSync(DB_PATH);
 }
 
 /** Remove every indexed chunk (FTS table stays in sync via the delete trigger). */

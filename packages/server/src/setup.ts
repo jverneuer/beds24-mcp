@@ -46,21 +46,26 @@ function moduleDir(): string {
  * Ask the user an interactive question; returns their trimmed answer, or null
  * if stdin is non-interactive. Uses Node `readline` (no browser APIs) so the
  * `beds24-mcp-server setup` interactive flow works in any terminal.
+ *
+ * `readline.question` invokes its callback ASYNCHRONOUSLY, so this must return a
+ * Promise — returning the (still-null) answer synchronously made every
+ * interactive prompt resolve to null, which silently disabled the interactive
+ * harness picker.
  */
-export function prompt(message: string): string | null {
+export async function prompt(message: string): Promise<string | null> {
 	if (!isInteractive()) return null;
 	const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-	let answer: string | null = null;
-	rl.question(message, (line) => {
-		answer = line;
-		rl.close();
+	return new Promise<string>((resolve) => {
+		rl.question(message, (line) => {
+			rl.close();
+			resolve(line);
+		});
 	});
-	return answer;
 }
 
 /** Ask an interactive yes/no question; returns false if non-interactive. */
-export function confirm(message: string): boolean {
-	const answer = prompt(message);
+export async function confirm(message: string): Promise<boolean> {
+	const answer = await prompt(message);
 	if (answer === null) return false;
 	return /^\s*y(es)?\s*$/i.test(answer.trim());
 }

@@ -36,6 +36,18 @@ mock.module("node:os", () => ({ homedir }));
 mock.module("node:fs", () => ({ existsSync, readFileSync, writeFileSync, mkdirSync }));
 mock.module("node:child_process", () => ({ spawnSync }));
 
+// readline is exercised by prompt()/confirm(). The callback fires on a
+// microtask — like the real readline — so a synchronous `return answer` cannot
+// pass (that was the bug: the answer was always still null at return time).
+const rlState = { answer: "claude" };
+const question = mock((_msg: string, cb: (line: string) => void) => {
+	queueMicrotask(() => cb(rlState.answer));
+});
+const rlClose = mock(() => {});
+mock.module("node:readline", () => ({
+	createInterface: mock(() => ({ question, close: rlClose })),
+}));
+
 const {
 	applyServerToText,
 	detectHarnesses,
@@ -46,6 +58,8 @@ const {
 	resolveTargets,
 	runSetup,
 	runStep,
+	prompt,
+	confirm,
 } = await import("./setup.js");
 
 // ---------------------------------------------------------------------------
@@ -296,9 +310,45 @@ describe("writeConfig", () => {
 });
 
 // ---------------------------------------------------------------------------
+// prompt + confirm — interactive readline (async callback)
+// ---------------------------------------------------------------------------
+describe("prompt + confirm", () => {
+	const origIsTTY = process.stdin.isTTY;
+
+	beforeEach(() => {
+		process.stdin.isTTY = true;
+		rlState.answer = "claude";
+		question.mockClear();
+		rlClose.mockClear();
+	});
+
+	afterEach(() => {
+		process.stdin.isTTY = origIsTTY;
+	});
+
+	test("prompt() resolves the typed line (async readline callback)", async () => {
+		expect(await prompt("Which? ")).toBe("claude");
+		expect(question).toHaveBeenCalledTimes(1);
+		expect(rlClose).toHaveBeenCalledTimes(1);
+	});
+
+	test("confirm() is true for yes and false for anything else", async () => {
+		rlState.answer = "yes";
+		expect(await confirm("Configure? ")).toBe(true);
+		rlState.answer = "claude";
+		expect(await confirm("Configure? ")).toBe(false);
+	});
+
+	test("prompt() returns null without asking when stdin is non-interactive", async () => {
+		process.stdin.isTTY = false;
+		expect(await prompt("Which? ")).toBe(null);
+		expect(question).not.toHaveBeenCalled();
+	});
+});
+
+// ---------------------------------------------------------------------------
 // runSetup — non-interactive orchestration (spawnSync mocked to success).
-// The interactive prompt path (chooseInteractive, which needs the browser/Node
-// `prompt`/`confirm` globals) is exercised by the T14 integration test.
+// The interactive prompt path is covered by the `prompt + confirm` suite above.
 // ---------------------------------------------------------------------------
 describe("runSetup — non-interactive flow", () => {
 	const origIsTTY = process.stdin.isTTY;

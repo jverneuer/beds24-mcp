@@ -44,10 +44,12 @@ export function moduleDir(): string {
 }
 
 /**
- * Default knowledge corpus dir. The beds24-knowledge package owns the canonical
- * path (its defaultKnowledgeDir()), but that helper is not part of the package's
- * public barrel, so we mirror its logic here: env override, else the corpus
- * shipped inside the knowledge package (two levels up from this server src).
+ * Default knowledge corpus dir.
+ *
+ * The knowledge package owns the canonical path (`defaultKnowledgeDir()`), but
+ * this CLI resolves it relative to its own module location so a source checkout
+ * works without importing the helper: env override, else the corpus shipped
+ * inside the knowledge package (two levels up from this server src).
  */
 function defaultKnowledgeDir(): string {
 	return process.env.BEDS24_KNOWLEDGE_DIR ?? join(moduleDir(), "..", "..", "knowledge", "knowledge");
