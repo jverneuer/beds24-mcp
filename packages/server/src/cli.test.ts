@@ -27,7 +27,7 @@ const listEndpoints = mock((): string[] => ["GET /bookings", "POST /bookings"]);
 // --- server.js / setup.js surfaces (isolated — these packages have their own suites) ---
 const startServer = mock(() => Promise.resolve());
 
-// --- node:fs surface (printStatus uses require("node:fs") for statSync/readdirSync) ---
+// --- node:fs surface (printStatus uses the `fs` default import for statSync/readdirSync) ---
 const fsExistsSync = mock((_p: string) => false);
 const fsStatSync = mock((_p: string) => ({ size: 1024 }));
 const fsReaddirSync = mock((_p: string): ReturnType<typeof fs.readdirSync> => []);

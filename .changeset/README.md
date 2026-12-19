@@ -2,9 +2,9 @@
 
 This monorepo versions and publishes each package **independently** with
 [Changesets](https://github.com/changesets/changesets). There is no shared
-version and no `v*.*.*` tag — each package (`beds24-sdk-client`,
-`beds24-knowledge`, `beds24-mcp-server`) carries its own semver and is released
-when its own changes go out.
+version and no `v*.*.*` tag — each package (`@jverneuer/beds24-sdk-client`,
+`@jverneuer/beds24-knowledge`, `@jverneuer/beds24-mcp-server`) carries its own
+semver and is released when its own changes go out.
 
 ## Making a change
 

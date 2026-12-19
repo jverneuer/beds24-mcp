@@ -15,7 +15,7 @@ Published independently to npm. See the [root README](../../README.md) for the w
 ### Global (recommended)
 
 ```bash
-npm install -g beds24-mcp-server   # publishes the beds24-mcp-server command
+npm install -g @jverneuer/beds24-mcp-server   # publishes the beds24-mcp-server command
 beds24-mcp-server setup            # detects + writes harness configs
 ```
 
@@ -37,10 +37,13 @@ Restart your harness; the tools appear.
 
 ```bash
 bun install
+bun run build    # compile the workspace packages to dist/ (REQUIRED — the workspace imports resolve through dist/)
 bun run index    # build the vector index from knowledge/*.md (one-time, ~30s)
 bun run serve    # start the MCP server on stdio (same as the global command)
 bun run setup    # same harness auto-config as the global command
 ```
+
+> `bun run build` is mandatory before `index`/`serve`/`setup`: the workspace packages resolve each other through their `dist/` output, so without a build the imports fail (`Cannot find module '@jverneuer/beds24-knowledge'`).
 
 The server auto-indexes on startup if `.beds24/index.db` is missing, so `bun run index` is optional. `bun run reindex` forces a rebuild.
 
@@ -237,7 +240,7 @@ The `build` script emits `dist/index.js` (for `import`) and `dist/cli.mjs` (the 
 ## Exports
 
 ```ts
-import { startServer } from "beds24-mcp-server";   // build the index (if missing) + connect on stdio
-import { runSetup } from "beds24-mcp-server";      // programmatic harness auto-config
-import type { SetupOptions } from "beds24-mcp-server";
+import { startServer } from "@jverneuer/beds24-mcp-server";   // build the index (if missing) + connect on stdio
+import { runSetup } from "@jverneuer/beds24-mcp-server";      // programmatic harness auto-config
+import type { SetupOptions } from "@jverneuer/beds24-mcp-server";
 ```

@@ -13,7 +13,8 @@
  *  - setup.ts moduleDir() fallback — exercised via serverAbsPath() with the
  *    override set to "".
  *  - setup.ts prompt/confirm (node:readline) — the readline mock fires `question`'s
- *    callback synchronously so the callback-based prompt returns the canned answer.
+ *    callback synchronously; prompt()/confirm() are async (they return a Promise
+ *    resolved by that callback), so the tests await them.
  *  - setup.ts chooseInteractive() + runSetup's isInteractive()→chooseInteractive
  *    branch (the 342-347 region): driven through runSetup with stdin.isTTY=true.
  */
@@ -68,8 +69,8 @@ const spawnSync = mock(() => ({ status: 0 }));
 
 // ---------------------------------------------------------------------------
 // node:readline surface — `question` invokes its callback SYNCHRONOUSLY with the
-// next canned answer. This makes the callback-based prompt()/confirm() return a
-// real value in tests (the same trick that lets the lines be covered).
+// next canned answer. prompt()/confirm() are async and resolve from that
+// callback, so the tests await them.
 //
 // These are PLAIN functions (not bun mocks) so their behavior survives the
 // mockReset() calls in beforeEach — only the answer queue is reset per test.
@@ -121,7 +122,7 @@ const fsMock = {
 	readFileSync,
 	writeFileSync,
 	mkdirSync,
-	// statSync/readdirSync are used by cli.ts printStatus via require("node:fs").
+	// statSync/readdirSync are used by cli.ts printStatus via the `fs` default import.
 	statSync: mock((_p: string) => ({ size: 1024 })),
 	readdirSync: mock((_p: string) => []),
 };
@@ -224,38 +225,38 @@ describe("setup.ts moduleDir() — fileURLToPath fallback via serverAbsPath", ()
 // setup.ts — prompt / confirm (node:readline)
 // ---------------------------------------------------------------------------
 describe("setup.ts prompt / confirm", () => {
-	test("prompt returns the readline answer when interactive", () => {
+	test("prompt returns the readline answer when interactive", async () => {
 		process.stdin.isTTY = true;
 		readlineState.answers.push("hello");
-		expect(setup.prompt("> ")).toBe("hello");
+		expect(await setup.prompt("> ")).toBe("hello");
 	});
 
-	test("prompt returns null when non-interactive", () => {
+	test("prompt returns null when non-interactive", async () => {
 		process.stdin.isTTY = false;
-		expect(setup.prompt("> ")).toBe(null);
+		expect(await setup.prompt("> ")).toBe(null);
 	});
 
-	test("confirm returns true for a yes-style answer", () => {
+	test("confirm returns true for a yes-style answer", async () => {
 		process.stdin.isTTY = true;
 		readlineState.answers.push("yes");
-		expect(setup.confirm("proceed? ")).toBe(true);
+		expect(await setup.confirm("proceed? ")).toBe(true);
 	});
 
-	test("confirm returns true for a bare 'y'", () => {
+	test("confirm returns true for a bare 'y'", async () => {
 		process.stdin.isTTY = true;
 		readlineState.answers.push("y");
-		expect(setup.confirm("proceed? ")).toBe(true);
+		expect(await setup.confirm("proceed? ")).toBe(true);
 	});
 
-	test("confirm returns false for a negative answer", () => {
+	test("confirm returns false for a negative answer", async () => {
 		process.stdin.isTTY = true;
 		readlineState.answers.push("n");
-		expect(setup.confirm("proceed? ")).toBe(false);
+		expect(await setup.confirm("proceed? ")).toBe(false);
 	});
 
-	test("confirm returns false when non-interactive", () => {
+	test("confirm returns false when non-interactive", async () => {
 		process.stdin.isTTY = false;
-		expect(setup.confirm("proceed? ")).toBe(false);
+		expect(await setup.confirm("proceed? ")).toBe(false);
 	});
 });
 

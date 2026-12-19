@@ -490,21 +490,15 @@ describe("indexed_files — per-file content hash store", () => {
 });
 
 describe("dbExists", () => {
-	test(":memory: is never a file on disk → dbExists() is false (try branch)", () => {
+	test(":memory: is never a file on disk → dbExists() is false", () => {
 		expect(db.dbExists()).toBe(false);
 	});
 
-	test("dbExists() swallows a failing require and returns false (catch branch)", () => {
-		const original = (globalThis as any).require;
-		(globalThis as any).require = () => {
-			throw new Error("require disabled");
-		};
-		try {
-			expect(db.dbExists()).toBe(false);
-		} finally {
-			(globalThis as any).require = original;
-		}
-	});
+	// The "true when the file exists" branch is covered by db-exists.test.ts,
+	// which points BEDS24_DB_PATH at a real temp file. The old
+	// "swallows a failing require" test was removed with the runtime
+	// `require("node:fs")` it encoded — that call is undefined in Node ESM and
+	// made dbExists() always false for the published package.
 });
 
 // ---------------------------------------------------------------------------
